@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Japanese Vocab Quiz</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4efe6; color: #2b2b2b; margin: 0; text-align: center; }
+    header { background: #1f3a5f; color: #fff; padding: 20px; }
+    header a { color: #ffd966; }
+    .card { background: #fff; max-width: 480px; margin: 25px auto; padding: 25px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+    #word { font-size: 2.6rem; margin: 10px 0 0; color: #1f3a5f; }
+    #reading { color: #555; margin-top: 0; font-size: 1.1rem; }
+    .choice { display: block; width: 100%; margin: 10px 0; padding: 12px; font-size: 1.05rem; border: 2px solid #1f3a5f; background: #fff; color: #1f3a5f; border-radius: 6px; cursor: pointer; }
+    .choice:hover { background: #e8eef7; }
+    .correct { background: #2e7d32 !important; color: #fff !important; border-color: #2e7d32; }
+    .wrong { background: #b71c1c !important; color: #fff !important; border-color: #b71c1c; }
+    #feedback { min-height: 1.5em; font-weight: bold; }
+    #next, #add { background: #1f3a5f; color: #fff; border: none; padding: 10px 20px; font-size: 1rem; border-radius: 6px; cursor: pointer; margin-top: 8px; }
+    input { padding: 8px; margin: 4px; font-size: 1rem; width: 80%; max-width: 300px; }
+    .stats { font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Japanese Vocab Quiz</h1>
+    <p><a href="scratch.html">Back to my Nagoya page</a> | <a href="index.html">My résumé</a></p>
+  </header>
+
+  <div class="card">
+    <p class="stats">Score: <span id="score">0</span> / <span id="total">0</span> &nbsp;|&nbsp; Streak: <span id="streak">0</span> &nbsp;|&nbsp; Best: <span id="best">0</span></p>
+    <p>What does this mean?</p>
+    <h2 id="word"></h2>
+    <p id="reading"></p>
+    <div id="choices"></div>
+    <p id="feedback"></p>
+    <button id="next" style="display:none;">Next word</button>
+  </div>
+
+  <div class="card">
+    <h3>Add your own word</h3>
+    <input id="newJp" placeholder="Japanese (e.g. 水)"><br>
+    <input id="newReading" placeholder="Reading (e.g. mizu)"><br>
+    <input id="newEn" placeholder="English (e.g. water)"><br>
+    <button id="add">Add to quiz</button>
+    <p id="addMsg"></p>
+  </div>
+
+  <script>
+    var words = [
+      { jp: "味噌カツ", reading: "misokatsu", en: "Fried pork with miso sauce" },
+      { jp: "ひつまぶし", reading: "hitsumabushi", en: "Nagoya grilled eel rice" },
+      { jp: "手羽先", reading: "tebasaki", en: "Chicken wings" },
+      { jp: "ありがとう", reading: "arigatou", en: "Thank you" },
+      { jp: "おいしい", reading: "oishii", en: "Delicious" },
+      { jp: "駅", reading: "eki", en: "Train station" },
+      { jp: "友達", reading: "tomodachi", en: "Friend" },
+      { jp: "家族", reading: "kazoku", en: "Family" },
+      { jp: "先生", reading: "sensei", en: "Teacher" },
+      { jp: "名古屋", reading: "Nagoya", en: "A city in Japan" }
+    ];
+
+    var score = 0, total = 0, streak = 0, best = 0, current = null;
+
+    function shuffle(arr) {
+      for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+      }
+      return arr;
+    }
+
+    function newQuestion() {
+      current = words[Math.floor(Math.random() * words.length)];
+      document.getElementById("word").textContent = current.jp;
+      document.getElementById("reading").textContent = "(" + current.reading + ")";
+      document.getElementById("feedback").textContent = "";
+      document.getElementById("next").style.display = "none";
+
+      var options = [current.en];
+      var pool = shuffle(words.slice());
+      for (var i = 0; i < pool.length && options.length < 4; i++) {
+        if (pool[i].en !== current.en) options.push(pool[i].en);
+      }
+      shuffle(options);
+
+      var box = document.getElementById("choices");
+      box.innerHTML = "";
+      options.forEach(function (opt) {
+        var b = document.createElement("button");
+        b.className = "choice";
+        b.textContent = opt;
+        b.onclick = function () { answer(b, opt); };
+        box.appendChild(b);
+      });
+    }
+
+    function answer(btn, choice) {
+      var buttons = document.querySelectorAll(".choice");
+      buttons.forEach(function (b) { b.disabled = true; if (b.textContent === current.en) b.classList.add("correct"); });
+      total++;
+      if (choice === current.en) {
+        score++; streak++;
+        if (streak > best) best = streak;
+        document.getElementById("feedback").textContent = "Correct!";
+      } else {
+        streak = 0;
+        btn.classList.add("wrong");
+        document.getElementById("feedback").textContent = "Not quite. The answer is: " + current.en;
+      }
+      document.getElementById("score").textContent = score;
+      document.getElementById("total").textContent = total;
+      document.getElementById("streak").textContent = streak;
+      document.getElementById("best").textContent = best;
+      document.getElementById("next").style.display = "inline-block";
+    }
+
+    document.getElementById("next").onclick = newQuestion;
+
+    document.getElementById("add").onclick = function () {
+      var jp = document.getElementById("newJp").value.trim();
+      var rd = document.getElementById("newReading").value.trim();
+      var en = document.getElementById("newEn").value.trim();
+      var msg = document.getElementById("addMsg");
+      if (!jp || !en) { msg.textContent = "Please fill in the Japanese and English."; return; }
+      words.push({ jp: jp, reading: rd, en: en });
+      msg.textContent = "Added! It can now show up in the quiz.";
+      document.getElementById("newJp").value = "";
+      document.getElementById("newReading").value = "";
+      document.getElementById("newEn").value = "";
+    };
+
+    newQuestion();
+  </script>
+
+</body>
+</html>
